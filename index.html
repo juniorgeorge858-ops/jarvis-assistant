@@ -4,32 +4,108 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>JARVIS Assistant</title>
+<title>J.A.R.V.I.S. - Personal AI</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#080d16;color:#fff;font-family:Arial,sans-serif;padding:24px}
-header{text-align:center;padding:35px 0}
-h1{font-size:38px;letter-spacing:5px;color:#65c9ff}
-header p{color:#9baabe}
-.panel{max-width:600px;margin:auto;background:#111b2b;border:1px solid #263d59;border-radius:18px;padding:20px}
-select,input{width:100%;padding:15px;margin:10px 0;background:#081321;color:white;border:1px solid #38516e;border-radius:10px;font-size:16px}
-button{padding:13px 18px;margin:5px 3px;border:0;border-radius:10px;background:#167ac0;color:white;font-size:15px}
-#chat{height:280px;overflow-y:auto;padding:12px;background:#081321;border-radius:12px;margin:15px 0}
-.message{padding:12px;margin:9px 0;border-radius:10px;line-height:1.5}
+
+body{
+margin:0;
+background:#080d16;
+color:#fff;
+font-family:Arial,sans-serif;
+padding:24px;
+}
+
+header{
+text-align:center;
+padding:35px 0;
+}
+
+h1{
+font-size:38px;
+letter-spacing:5px;
+color:#65c9ff;
+}
+
+header p,.small{
+color:#9baabe;
+}
+
+.panel{
+max-width:600px;
+margin:auto;
+background:#111b2b;
+border:1px solid #263d59;
+border-radius:18px;
+padding:20px;
+}
+
+select,input{
+width:100%;
+padding:15px;
+margin:10px 0;
+background:#081321;
+color:white;
+border:1px solid #38516e;
+border-radius:10px;
+font-size:16px;
+}
+
+button{
+padding:13px 18px;
+margin:5px 3px;
+border:0;
+border-radius:10px;
+background:#167ac0;
+color:white;
+font-size:15px;
+cursor:pointer;
+}
+
+button:disabled{
+opacity:.5;
+}
+
+#chat{
+height:280px;
+overflow-y:auto;
+padding:12px;
+background:#081321;
+border-radius:12px;
+margin:15px 0;
+}
+
+.message{
+padding:12px;
+margin:9px 0;
+border-radius:10px;
+line-height:1.5;
+white-space:pre-wrap;
+overflow-wrap:anywhere;
+}
+
 .jarvis{background:#17334b}
 .user{background:#263342;text-align:right}
-.small{color:#9baabe;font-size:13px}
+
+.small{font-size:13px}
 </style>
 </head>
+
 <body>
+
 <header>
 <h1>J.A.R.V.I.S.</h1>
 <p>YOUR PERSONAL AI ASSISTANT</p>
-<div class="small">SYSTEM ONLINE · FIRST PROTOTYPE</div>
+<div class="small">SYSTEM ONLINE · AI CONNECTED</div>
 </header>
 
 <div class="panel">
-<label for="language">Choose your language / Choisissez votre langue</label>
+
+<label for="language">
+Choose your language / Choisissez votre langue
+</label>
+
 <select id="language">
 <option value="en">English</option>
 <option value="fr">Français</option>
@@ -39,53 +115,69 @@ button{padding:13px 18px;margin:5px 3px;border:0;border-radius:10px;background:#
 
 <div id="chat" aria-live="polite"></div>
 
-<input id="question" placeholder="Type your message...">
+<input id="question" placeholder="Type your message..." autocomplete="off">
 
-<button onclick="sendMessage()">Send</button>
+<button id="sendButton" onclick="sendMessage()">Send</button>
 <button onclick="speakLast()">🔊 Speak</button>
 <button onclick="listen()">🎤 Microphone</button>
 
 <p class="small" id="status">JARVIS is ready.</p>
+
 </div>
 
 <script>
+
+const WORKER_URL =
+"https://jarvis-brain.juniorgeorge858.workers.dev/";
+
 const translations = {
 en:{
 welcome:"Hello! I am JARVIS, your personal assistant. How can I help you?",
 placeholder:"Type your message...",
 ready:"JARVIS is ready.",
 empty:"Please type a message.",
-reply:"I am your first prototype. My AI connection will be added in a later step.",
-voice:"Voice input is not supported by this browser."
+thinking:"JARVIS is thinking...",
+error:"I cannot connect to my AI brain right now.",
+voice:"Voice input is not supported by this browser.",
+language:"English"
 },
 fr:{
 welcome:"Bonjour ! Je suis JARVIS, votre assistant personnel. Comment puis-je vous aider ?",
 placeholder:"Écrivez votre message...",
 ready:"JARVIS est prêt.",
 empty:"Veuillez écrire un message.",
-reply:"Je suis votre premier prototype. Ma connexion à une intelligence artificielle sera ajoutée dans une prochaine étape.",
-voice:"La saisie vocale n'est pas prise en charge par ce navigateur."
+thinking:"JARVIS réfléchit...",
+error:"Je n'arrive pas à me connecter à mon cerveau IA.",
+voice:"La saisie vocale n'est pas prise en charge par ce navigateur.",
+language:"French"
 },
 mg:{
 welcome:"Salama! Izaho dia JARVIS, mpanampy anao manokana. Ahoana no ahafahako manampy anao?",
 placeholder:"Soraty eto ny hafatrao...",
 ready:"Vonona i JARVIS.",
 empty:"Manorata hafatra azafady.",
-reply:"Ity no kinova voalohany. Hampifandraisina amin'ny AI aho amin'ny dingana manaraka.",
-voice:"Tsy mandeha amin'ity navigateur ity ny fampidirana feo."
+thinking:"Mieritreritra i JARVIS...",
+error:"Tsy afaka mifandray amin'ny AI aho izao.",
+voice:"Tsy mandeha amin'ity navigateur ity ny fampidirana feo.",
+language:"Malagasy"
 },
 th:{
 welcome:"สวัสดีครับ ผมคือ JARVIS ผู้ช่วยส่วนตัวของคุณ มีอะไรให้ผมช่วยไหมครับ?",
 placeholder:"พิมพ์ข้อความของคุณ...",
 ready:"JARVIS พร้อมใช้งาน",
 empty:"กรุณาพิมพ์ข้อความ",
-reply:"นี่คือรุ่นต้นแบบแรกของผม เราจะเชื่อมต่อ AI ในขั้นตอนถัดไป",
-voice:"เบราว์เซอร์นี้ไม่รองรับการป้อนข้อมูลด้วยเสียง"
+thinking:"JARVIS กำลังคิด...",
+error:"ไม่สามารถเชื่อมต่อกับ AI ได้ในขณะนี้",
+voice:"เบราว์เซอร์นี้ไม่รองรับการป้อนข้อมูลด้วยเสียง",
+language:"Thai"
 }
 };
 
 const voiceLanguages = {
-en:"en-US",fr:"fr-FR",mg:"mg-MG",th:"th-TH"
+en:"en-US",
+fr:"fr-FR",
+mg:"mg-MG",
+th:"th-TH"
 };
 
 let lastReply = "";
@@ -97,16 +189,21 @@ return document.getElementById("language").value;
 function addMessage(text,who){
 const chat=document.getElementById("chat");
 const div=document.createElement("div");
+
 div.className="message "+who;
 div.textContent=(who==="user"?"You: ":"JARVIS: ")+text;
+
 chat.appendChild(div);
 chat.scrollTop=chat.scrollHeight;
 }
 
-function sendMessage(){
+async function sendMessage(){
+
 const input=document.getElementById("question");
+const sendButton=document.getElementById("sendButton");
 const text=input.value.trim();
-const t=translations[language()];
+const lang=language();
+const t=translations[lang];
 
 if(!text){
 document.getElementById("status").textContent=t.empty;
@@ -116,53 +213,137 @@ return;
 addMessage(text,"user");
 input.value="";
 
-lastReply=t.reply;
+sendButton.disabled=true;
+document.getElementById("status").textContent=t.thinking;
+
+try{
+
+const message =
+"Please answer in "+t.language+
+". Be helpful, intelligent, clear and friendly.\n\n"+
+text;
+
+const response=await fetch(WORKER_URL,{
+method:"POST",
+headers:{
+"Content-Type":"application/json"
+},
+body:JSON.stringify({
+message:message
+})
+});
+
+const data=await response.json();
+
+if(!response.ok){
+throw new Error(data.error||"Server error");
+}
+
+if(!data.reply){
+throw new Error("No reply received");
+}
+
+lastReply=data.reply;
+
 addMessage(lastReply,"jarvis");
+
 document.getElementById("status").textContent=t.ready;
+
+}catch(error){
+
+console.error(error);
+
+lastReply=t.error;
+addMessage(lastReply,"jarvis");
+
+document.getElementById("status").textContent="Connection error.";
+
+}finally{
+
+sendButton.disabled=false;
+
+}
+
 }
 
 function speakLast(){
+
 if(!lastReply)return;
+
 if(!("speechSynthesis" in window)){
-document.getElementById("status").textContent="Voice output is unavailable.";
+document.getElementById("status").textContent=
+"Voice output is unavailable.";
 return;
 }
+
 speechSynthesis.cancel();
+
 const speech=new SpeechSynthesisUtterance(lastReply);
+
 speech.lang=voiceLanguages[language()];
+speech.rate=0.95;
+
 speechSynthesis.speak(speech);
+
 }
 
 function listen(){
-const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+
+const Recognition=
+window.SpeechRecognition||
+window.webkitSpeechRecognition;
+
 const t=translations[language()];
+
 if(!Recognition){
 document.getElementById("status").textContent=t.voice;
 return;
 }
+
 const recognition=new Recognition();
+
 recognition.lang=voiceLanguages[language()];
+recognition.interimResults=false;
+
 recognition.onresult=(event)=>{
-document.getElementById("question").value=event.results[0][0].transcript;
+
+document.getElementById("question").value=
+event.results[0][0].transcript;
+
 };
+
 recognition.onerror=()=>{
-document.getElementById("status").textContent="Microphone unavailable.";
+document.getElementById("status").textContent=
+"Microphone unavailable.";
 };
+
 recognition.start();
+
 }
 
 document.getElementById("language").addEventListener("change",()=>{
+
 const t=translations[language()];
+
 document.getElementById("question").placeholder=t.placeholder;
 document.getElementById("status").textContent=t.ready;
+
 });
 
 document.getElementById("question").addEventListener("keydown",event=>{
-if(event.key==="Enter")sendMessage();
+
+if(event.key==="Enter"){
+sendMessage();
+}
+
 });
 
 addMessage(translations.en.welcome,"jarvis");
+
 </script>
+
 </body>
 </html>
+
+
 
